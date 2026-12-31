@@ -614,20 +614,6 @@ active_scenario_chips = (
     f'<span class="scenario-chip">Outage: {outage_label}</span>'
 )
 
-with header_left:
-    st.markdown(
-        '<div class="tower-banner">'
-        '<div class="banner-left">'
-        '<span class="pulse-dot"></span>'
-        '<span class="banner-text">LIVE · BELAGAVI CLUSTER</span>'
-        "</div>"
-        '<div class="banner-right">'
-        f"{active_scenario_chips}"
-        "</div>"
-        "</div>",
-        unsafe_allow_html=True,
-    )
-
 if scenario_stale:
     st.info(
         "What-If controls changed. Click **Run Optimization** in the What-If "
