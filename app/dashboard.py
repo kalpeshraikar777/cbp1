@@ -23,6 +23,7 @@ present and otherwise fall back to a deterministic, schema-matched preview
 
 from __future__ import annotations
 
+import base64
 import math
 import sys
 from pathlib import Path
@@ -34,6 +35,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 APP_DIR = Path(__file__).resolve().parent
+ASSETS_DIR = APP_DIR / "assets"
 PROJECT_ROOT = APP_DIR.parent
 for _path in (APP_DIR, PROJECT_ROOT):
     if str(_path) not in sys.path:
@@ -74,16 +76,16 @@ RAW_FILES = (
     "store_inventory",
 )
 
-LP_COLOR = "#14B8A6"
-BASELINE_COLOR = "#F59E0B"
+LP_COLOR = "#3FA668"
+BASELINE_COLOR = "#66736D"
 PLAN_COLORS = {"FEFO LP": LP_COLOR, "Naive Baseline": BASELINE_COLOR}
 
-# Belagavi Control Tower palette
-ROUTE_COLOR = "#14B8A6"
-HUB_ONLINE_COLOR = "#22D3EE"
-HUB_OFFLINE_COLOR = "#B45353"
-STORE_HEALTHY_COLOR = "#22C55E"
-STORE_RISK_COLOR = "#EF4444"
+# Belagavi Control Tower palette (forest / emerald / mint / warm off-white)
+ROUTE_COLOR = "#3FA668"
+HUB_ONLINE_COLOR = "#12372A"
+HUB_OFFLINE_COLOR = "#DC2626"
+STORE_HEALTHY_COLOR = "#3FA668"
+STORE_RISK_COLOR = "#DC2626"
 MAP_CENTER = {"lat": 15.862, "lon": 74.515}
 MAP_ZOOM = 12.1
 # Display heuristic: an MFC is red once this share of its assortment is flagged.
@@ -120,6 +122,63 @@ def inject_styles() -> None:
     styles_path = APP_DIR / "styles.css"
     css = styles_path.read_text(encoding="utf-8")
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+
+
+@st.cache_data(show_spinner=False)
+def _encode_bg_image(filename: str) -> str:
+    """Read and base64-encode a local background image from ``app/assets``."""
+
+    image_path = ASSETS_DIR / filename
+    if not image_path.exists():
+        return ""
+    return base64.b64encode(image_path.read_bytes()).decode("ascii")
+
+
+def _apply_page_background(
+    filename: str,
+    *,
+    opacity: float = 0.13,
+    grayscale: float = 0.45,
+    brightness: float = 1.06,
+    position: str = "center center",
+) -> None:
+    """Render a soft, low-opacity blended background behind the active page."""
+
+    encoded = _encode_bg_image(filename)
+    if not encoded:
+        return
+    st.markdown(
+        f"""
+        <style>
+        [data-testid="stMain"] {{
+            position: relative !important;
+        }}
+        [data-testid="stMain"]::before {{
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image:
+                linear-gradient(180deg, rgba(250, 251, 247, 0.35) 0%, rgba(232, 247, 239, 0.28) 55%, rgba(250, 251, 247, 0.55) 100%),
+                url("data:image/jpeg;base64,{encoded}");
+            background-size: cover, cover;
+            background-position: center, {position};
+            background-repeat: no-repeat;
+            opacity: {opacity:.2f};
+            filter: grayscale({grayscale:.2f}) brightness({brightness:.2f}) contrast(0.95);
+            -webkit-mask-image: radial-gradient(ellipse 92% 88% at 52% 48%, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0.25) 78%, rgba(0, 0, 0, 0) 100%);
+            mask-image: radial-gradient(ellipse 92% 88% at 52% 48%, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0.25) 78%, rgba(0, 0, 0, 0) 100%);
+        }}
+        [data-testid="stMain"] > *,
+        [data-testid="stMain"] .block-container {{
+            position: relative;
+            z-index: 1;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 inject_styles()
@@ -295,29 +354,39 @@ def format_delta(kpi: str, delta: float) -> str:
 
 def _base_layout(figure: go.Figure, *, height: int = 420) -> go.Figure:
     figure.update_layout(
-        template="plotly_dark",
+        template="plotly_white",
         height=height,
-        margin=dict(l=10, r=10, t=50, b=10),
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="#E5E7EB", family="Inter, sans-serif"),
+        margin=dict(l=16, r=16, t=64, b=24),
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        font=dict(color="#12372A", family="Poppins, sans-serif", size=12),
         legend=dict(
             orientation="h",
             yanchor="bottom",
-            y=1.02,
+            y=1.03,
             x=0,
-            bgcolor="rgba(11,15,25,0.55)",
-            bordercolor="rgba(255,255,255,0.08)",
+            bgcolor="rgba(232,247,239,0.9)",
+            bordercolor="#A7DFC0",
             borderwidth=1,
-            font=dict(color="#CBD5E1"),
+            font=dict(color="#12372A", size=12),
         ),
         hoverlabel=dict(
-            bgcolor="#0F172A",
-            bordercolor="rgba(20,184,166,0.45)",
-            font=dict(color="#E5E7EB"),
+            bgcolor="#FFFFFF",
+            bordercolor="#12372A",
+            font=dict(color="#12372A"),
         ),
-        xaxis=dict(gridcolor="rgba(148,163,184,0.12)", zerolinecolor="rgba(148,163,184,0.18)"),
-        yaxis=dict(gridcolor="rgba(148,163,184,0.12)", zerolinecolor="rgba(148,163,184,0.18)"),
+        xaxis=dict(
+            gridcolor="#E8F7EF",
+            zerolinecolor="#B9CBC1",
+            tickfont=dict(color="#12372A"),
+            title_font=dict(color="#12372A", size=12),
+        ),
+        yaxis=dict(
+            gridcolor="#E8F7EF",
+            zerolinecolor="#B9CBC1",
+            tickfont=dict(color="#12372A"),
+            title_font=dict(color="#12372A", size=12),
+        ),
     )
     return figure
 
@@ -785,7 +854,7 @@ def _build_belagavi_map(
                 lat=[hub.latitude, store.latitude],
                 lon=[hub.longitude, store.longitude],
                 mode="lines",
-                line=dict(color=f"rgba(20, 184, 166, {alpha:.2f})", width=width),
+                line=dict(color=f"rgba(63, 166, 104, {alpha:.2f})", width=width),
                 hovertext=[hover, hover],
                 hovertemplate="%{hovertext}<extra></extra>",
                 showlegend=False,
@@ -838,7 +907,7 @@ def _build_belagavi_map(
                 ),
                 text=[row["short"] for row in rows],
                 textposition="top center",
-                textfont=dict(size=11, color="#E5E7EB"),
+                textfont=dict(size=12, color="#12372A", family="Poppins, sans-serif"),
                 hovertext=[row["hover"] for row in rows],
                 hovertemplate="%{hovertext}<extra></extra>",
                 name=name,
@@ -894,30 +963,30 @@ def _build_belagavi_map(
         )
 
     figure.update_layout(
-        map_style="carto-darkmatter",
+        map_style="carto-positron",
         map=dict(
             center=dict(lat=MAP_CENTER["lat"], lon=MAP_CENTER["lon"]),
             zoom=MAP_ZOOM,
         ),
-        height=590,
+        height=560,
         margin=dict(l=0, r=0, t=0, b=0),
-        paper_bgcolor="rgba(11,15,25,0)",
-        plot_bgcolor="rgba(11,15,25,0)",
-        font=dict(color="#E5E7EB", family="Inter, sans-serif"),
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        font=dict(color="#12372A", family="Poppins, sans-serif"),
         legend=dict(
             orientation="h",
             yanchor="bottom",
-            y=0.01,
-            x=0.01,
-            bgcolor="rgba(11,15,25,0.78)",
-            bordercolor="rgba(255,255,255,0.08)",
+            y=0.02,
+            x=0.02,
+            bgcolor="rgba(250,251,247,0.95)",
+            bordercolor="#B9CBC1",
             borderwidth=1,
-            font=dict(color="#CBD5E1", size=11),
+            font=dict(color="#12372A", size=11),
         ),
         hoverlabel=dict(
-            bgcolor="#0F172A",
-            bordercolor="rgba(20,184,166,0.5)",
-            font=dict(color="#E5E7EB"),
+            bgcolor="#FFFFFF",
+            bordercolor="#12372A",
+            font=dict(color="#12372A"),
         ),
         uirevision="belagavi-network",
     )
@@ -936,9 +1005,9 @@ RISK_BAND_LABELS: tuple[str, ...] = (
     "AUDIT_HOLD (≥0.85)",
 )
 RISK_BAND_COLORS = {
-    "AUDIT_HOLD (≥0.85)": "#EF4444",
-    "Watch (0.50–0.85)": "#F59E0B",
-    "Healthy (<0.50)": "#14B8A6",
+    "AUDIT_HOLD (≥0.85)": "#DC2626",
+    "Watch (0.50–0.85)": "#D97706",
+    "Healthy (<0.50)": "#3FA668",
 }
 
 
@@ -1056,8 +1125,8 @@ def _phantom_scatter(frame: pd.DataFrame) -> go.Figure:
     )
     figure.update_traces(
         marker=dict(
-            line=dict(width=1.2, color="rgba(8, 12, 20, 0.85)"),
-            opacity=0.9,
+            line=dict(width=1.2, color="#FFFFFF"),
+            opacity=0.92,
         ),
         hovertemplate=(
             "<b>%{customdata[0]}</b> · %{customdata[1]}<br>"
@@ -1074,11 +1143,11 @@ def _phantom_scatter(frame: pd.DataFrame) -> go.Figure:
     figure.add_hline(
         y=AUDIT_RISK_THRESHOLD,
         line_dash="dash",
-        line_color="#EF4444",
-        line_width=1.6,
+        line_color="#DC2626",
+        line_width=1.8,
         annotation_text=f"AUDIT_HOLD threshold · {AUDIT_RISK_THRESHOLD:.2f}",
         annotation_position="top left",
-        annotation_font=dict(color="#FCA5A5", size=11),
+        annotation_font=dict(color="#DC2626", size=12),
     )
     figure.update_layout(
         height=460,
@@ -1176,24 +1245,26 @@ def _putaway_card(result: dict) -> str:
 def page_belagavi_network() -> None:
     """Belagavi Network — map, hub filter, KPIs, charts and dispatch plan."""
 
+    _apply_page_background(
+        "bg_belagavi_network.jpg",
+        opacity=0.20,
+        grayscale=0.45,
+        brightness=1.03,
+        position="center center",
+    )
     _page_header(
         "MODULE 00 · MACRO DISTRIBUTION",
         'Belagavi <span class="accent">Network</span>',
-        "Dark-map visibility across the Belagavi cluster, the one-click hub "
-        "filter, executive KPIs and cost/waste charts, plus the batch-level "
-        "FEFO dispatch plan with CSV export.",
-        f"{CONTROL_TOWER_NAME} · reference date {reference_date:%d %b %Y} · "
-        f"{len(lp_dispatch):,} FEFO shipment rows · "
+        "Network map across the Belagavi cluster with hub filtering, executive KPIs, cost and waste comparisons, and batch-level FEFO dispatch exports.",
+        f"{CONTROL_TOWER_NAME} · {reference_date:%d %b %Y} · "
+        f"{len(lp_dispatch):,} FEFO shipments · "
         f"{len(warehouse_ids)} hubs · {len(store_ids)} MFCs · {len(sku_ids)} SKUs",
     )
     st.subheader("Belagavi Distribution Network")
     st.caption(
-        "Glowing cyan circles are the 3 regional hubs (muted red during a "
-        "what-if outage). Teal lanes are the active FEFO shipments scaled by "
-        "volume; dark-store circles are green when healthy and red when a "
-        "material share of the assortment is at stockout risk. Focus a hub "
-        "below to isolate its outbound lanes, then hover any marker for "
-        "Belagavi zone, stock, inbound FEFO units and Days of Cover."
+        "Deep forest circles are active regional hubs (red during an outage). "
+        "Emerald lanes show FEFO shipments scaled by volume; dark stores are "
+        "emerald when healthy and red when at stockout risk."
     )
     if risk_error:
         st.warning(
@@ -1245,7 +1316,7 @@ def page_belagavi_network() -> None:
         ("Expiry Waste Units", "total_expiry_waste_units", True, "inverse"),
         ("Expired in Transit Units", "expired_in_transit_units", True, "inverse"),
     ]
-    metric_columns = st.columns(4)
+    metric_columns = st.columns(4, gap="large")
     for column, (label, kpi, lower_is_better, delta_color) in zip(
         metric_columns, metric_specs, strict=True
     ):
@@ -1267,7 +1338,7 @@ def page_belagavi_network() -> None:
     )
 
     st.divider()
-    left, right = st.columns(2)
+    left, right = st.columns(2, gap="large")
 
     with left:
         st.markdown("**Cost breakdown**")
@@ -1370,7 +1441,7 @@ def page_belagavi_network() -> None:
 
     filtered_display = _enrich_dispatch(filtered_dispatch).reset_index(drop=True)
 
-    summary_a, summary_b, summary_c = st.columns(3)
+    summary_a, summary_b, summary_c = st.columns(3, gap="large")
     summary_a.metric("Shipment Rows", f"{len(filtered_dispatch):,}", border=True)
     summary_b.metric(
         "Shipped Units",
@@ -1445,6 +1516,13 @@ def page_belagavi_network() -> None:
 def page_dark_store_twin() -> None:
     """2.5D Dark Store Twin — rack elevation/3D view + live put-away."""
 
+    _apply_page_background(
+        "bg_dark_store_twin.jpg",
+        opacity=0.11,
+        grayscale=0.60,
+        brightness=1.08,
+        position="right center",
+    )
     _page_header(
         "MODULE 01 · MESO SLOTTING",
         '2.5D <span class="accent">Dark Store Twin</span>',
@@ -1508,7 +1586,7 @@ def page_dark_store_twin() -> None:
             (occupied_bins["days_to_expiry"].fillna(999) < 5).sum()
         )
 
-        overview_a, overview_b, overview_c, overview_d = st.columns(4)
+        overview_a, overview_b, overview_c, overview_d = st.columns(4, gap="large")
         overview_a.metric("Physical 3D Bins", f"{len(store_slotting)}", border=True)
         overview_b.metric("Occupied Bins", f"{len(occupied_bins)}", border=True)
         overview_c.metric(
@@ -1578,8 +1656,8 @@ def page_dark_store_twin() -> None:
             )
             st.caption(
                 "Physical front elevation · 4 separated racks × 6 tiers × 2 "
-                "bays. Teal bars are healthy fill, amber is >85% full, orange "
-                "is under 5 days to expiry and bright red is AUDIT_HOLD."
+                "bays. Green bars are healthy fill, amber is >85% full, orange "
+                "is under 5 days to expiry and red is AUDIT_HOLD."
             )
 
         st.divider()
@@ -1743,6 +1821,13 @@ def page_dark_store_twin() -> None:
 def page_phantom_radar() -> None:
     """Phantom Radar — camera-free phantom detection + AUDIT_HOLD queue."""
 
+    _apply_page_background(
+        "bg_phantom_radar.jpg",
+        opacity=0.14,
+        grayscale=0.45,
+        brightness=1.08,
+        position="center center",
+    )
     _page_header(
         "MODULE 02 · MICRO PHANTOM INVENTORY",
         'Phantom <span class="accent">Radar</span>',
@@ -1838,7 +1923,7 @@ def page_phantom_radar() -> None:
             )
             effort_label = "Audit Effort Reduction"
 
-        kpi_a, kpi_b, kpi_c, kpi_d = st.columns(4)
+        kpi_a, kpi_b, kpi_c, kpi_d = st.columns(4, gap="large")
         kpi_a.metric(
             "Flagged Phantom Bins",
             f"{flagged_count}",
@@ -1966,6 +2051,13 @@ def page_phantom_radar() -> None:
 def page_forecasts_benchmarks() -> None:
     """Forecasts & Benchmarks — risk alerts, forecast explorer, comparison."""
 
+    _apply_page_background(
+        "bg_forecasts_benchmarks.jpg",
+        opacity=0.14,
+        grayscale=0.45,
+        brightness=1.06,
+        position="center center",
+    )
     _page_header(
         "DEMAND INTELLIGENCE · BENCHMARKS",
         'Forecasts &amp; <span class="accent">Benchmarks</span>',
@@ -2192,7 +2284,7 @@ def page_forecasts_benchmarks() -> None:
                     y=history["units_sold"],
                     mode="lines+markers",
                     name="Historical units sold",
-                    line=dict(color="#94A3B8", width=2),
+                    line=dict(color="#12372A", width=2),
                     marker=dict(size=4),
                 )
             )
@@ -2213,7 +2305,7 @@ def page_forecasts_benchmarks() -> None:
                 mode="lines",
                 line=dict(width=0),
                 fill="tonexty",
-                fillcolor="rgba(15, 118, 110, 0.18)",
+                fillcolor="rgba(63, 166, 104, 0.18)",
                 name="p10–p90 range",
                 hoverinfo="skip",
             )
@@ -2231,7 +2323,7 @@ def page_forecasts_benchmarks() -> None:
         forecast_fig.add_vline(
             x=pair_forecast["date"].min(),
             line_dash="dash",
-            line_color="#94A3B8",
+            line_color="#66736D",
             annotation_text="Forecast window",
             annotation_position="top left",
         )
@@ -2352,6 +2444,13 @@ def _module_card(
 def page_system_overview() -> None:
     """Executive landing page — 30-second overview of the control tower."""
 
+    _apply_page_background(
+        "bg_system_overview.jpg",
+        opacity=0.14,
+        grayscale=0.40,
+        brightness=1.10,
+        position="center center",
+    )
     _page_header(
         "CONTROL TOWER · EXECUTIVE OVERVIEW",
         'System <span class="accent">Overview</span>',
@@ -2376,10 +2475,12 @@ def page_system_overview() -> None:
     )
     active_audit_locks = len(_active_audit_locks())
 
-    kpi_cols = st.columns(4)
+    kpi_cols = st.columns(4, gap="large")
     kpi_cols[0].metric(
         "Cost Saved vs. Naive",
         f"₹{objective_saved:,.0f}",
+        delta="Saving" if objective_saved > 0 else ("Higher cost" if objective_saved < 0 else None),
+        delta_color="normal" if objective_saved >= 0 else "inverse",
         help=(
             f"Naive Baseline ₹{float(baseline_kpis['total_objective_cost']):,.0f} "
             f"minus FEFO LP ₹{float(lp_kpis['total_objective_cost']):,.0f} "
@@ -2398,6 +2499,8 @@ def page_system_overview() -> None:
     kpi_cols[2].metric(
         "Expiry Waste Reduction %",
         f"{expiry_reduction_pct:,.1f}%",
+        delta=f"{expiry_baseline - expiry_lp:+,.0f} units saved" if expiry_baseline > 0 else None,
+        delta_color="normal" if (expiry_baseline - expiry_lp) >= 0 else "inverse",
         help=(
             f"FEFO LP expiry waste {expiry_lp:,.0f} units vs Naive "
             f"Baseline {expiry_baseline:,.0f} units."
@@ -2407,6 +2510,8 @@ def page_system_overview() -> None:
     kpi_cols[3].metric(
         "Active Phantom AUDIT_HOLD Locks",
         f"{active_audit_locks:,}",
+        delta=f"{active_audit_locks} blocked" if active_audit_locks > 0 else "All clear",
+        delta_color="inverse" if active_audit_locks > 0 else "normal",
         help=(
             "Session-synced AUDIT_HOLD bins across all dark stores. Locked "
             "bins stay blocked from put-away across page switches."
@@ -2418,7 +2523,7 @@ def page_system_overview() -> None:
         '<div class="section-eyebrow">CLOSED-LOOP ARCHITECTURE</div>',
         unsafe_allow_html=True,
     )
-    card_cols = st.columns(3)
+    card_cols = st.columns(3, gap="large")
     cards = (
         (
             "MODULE 00 · MACRO",
@@ -2466,7 +2571,7 @@ def page_system_overview() -> None:
                 '<span class="explore-index">01</span>',
                 "<div>",
                 '<div class="explore-title">Belagavi Network</div>',
-                '<div class="explore-copy">Dark map with hub filter, '
+                '<div class="explore-copy">Light map with hub filter, '
                 "executive KPIs, cost/waste charts and FEFO dispatch plan.</div>",
                 "</div>",
                 "</div>",

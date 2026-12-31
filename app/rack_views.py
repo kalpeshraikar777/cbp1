@@ -53,11 +53,11 @@ STATUS_ORDER: tuple[str, ...] = (
 
 #: Label, colour and mesh opacity for each status.
 STATUS_META: dict[str, dict[str, object]] = {
-    "empty": {"label": "Empty", "color": "#1E293B", "opacity": 0.18},
-    "healthy": {"label": "Healthy Fill", "color": "#14B8A6", "opacity": 0.78},
-    "high_fill": {"label": "High Fill >85%", "color": "#F59E0B", "opacity": 0.82},
-    "near_expiry": {"label": "Near-Expiry <5d", "color": "#F97316", "opacity": 0.88},
-    "locked": {"label": "AUDIT_HOLD Locked", "color": "#EF4444", "opacity": 0.95},
+    "empty": {"label": "Empty", "color": "#B9CBC1", "opacity": 0.35},
+    "healthy": {"label": "Healthy Fill", "color": "#3FA668", "opacity": 0.88},
+    "high_fill": {"label": "High Fill >85%", "color": "#D97706", "opacity": 0.88},
+    "near_expiry": {"label": "Near-Expiry <5d", "color": "#EA580C", "opacity": 0.90},
+    "locked": {"label": "AUDIT_HOLD Locked", "color": "#DC2626", "opacity": 0.96},
 }
 
 HOVER_TEMPLATE = (
@@ -461,7 +461,7 @@ def isometric_figure(
             mode="text",
             text=[f"Rack {rack} · {RACK_DISTANCE[rack]}" for rack in RACKS],
             textposition="middle center",
-            textfont=dict(size=11, color="#94A3B8"),
+            textfont=dict(size=12, color="#12372A", family="Poppins, sans-serif"),
             hoverinfo="skip",
             showlegend=False,
             name="Rack labels",
@@ -480,11 +480,11 @@ def isometric_figure(
     figure.update_layout(
         height=640,
         margin=dict(l=0, r=0, t=0, b=0),
-        paper_bgcolor="rgba(11,15,25,0)",
-        plot_bgcolor="rgba(11,15,25,0)",
-        font=dict(color="#E5E7EB", family="Inter, sans-serif"),
+        paper_bgcolor="#FAFBF7",
+        plot_bgcolor="#FAFBF7",
+        font=dict(color="#12372A", family="Poppins, sans-serif"),
         scene=dict(
-            bgcolor="rgba(11,15,25,0)",
+            bgcolor="#FAFBF7",
             camera=dict(
                 eye=dict(x=1.6, y=-1.8, z=1.1),
                 center=dict(x=0, y=0, z=0),
@@ -501,15 +501,15 @@ def isometric_figure(
             yanchor="bottom",
             y=0.0,
             x=0.0,
-            bgcolor="rgba(11,15,25,0.78)",
-            bordercolor="rgba(255,255,255,0.08)",
+            bgcolor="rgba(255,255,255,0.94)",
+            bordercolor="#D8E3DD",
             borderwidth=1,
-            font=dict(color="#CBD5E1", size=11),
+            font=dict(color="#12372A", size=11),
         ),
         hoverlabel=dict(
-            bgcolor="#0F172A",
-            bordercolor="rgba(20,184,166,0.5)",
-            font=dict(color="#E5E7EB"),
+            bgcolor="#FFFFFF",
+            bordercolor="#12372A",
+            font=dict(color="#12372A"),
         ),
     )
     return figure
